@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1F4B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AAC Calculator">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Chandra Group AAC Block Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: navy brand band, inputs card on the left, results dashboard on the right (stacked on phones). */
+:root {
+  --navy: #0B1F4B;
+  --navy-2: #13306B;
+  --royal: #1F4FD8;
+  --royal-soft: #E6ECFC;
+  --white: #FFFFFF;
+  --grey: #EEF1F6;
+  --line: #D6DCE8;
+  --text: #0E1A33;
+  --muted: #58647F;
+  --danger: #B42318;
+  --danger-bg: #FDECEA;
+  --wa: #128C4A;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--grey);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.pad {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.inner { max-width: 1120px; margin: 0 auto; }
+
+/* Brand band */
+.band {
+  background: var(--navy);
+  color: var(--white);
+  padding-top: calc(18px + env(safe-area-inset-top, 0px));
+  padding-bottom: 18px;
+}
+.band .inner { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; }
+.brand h1 { margin: 0; font-size: clamp(1.15rem, 4.6vw, 1.6rem); font-weight: 800; letter-spacing: .04em; }
+.brand p { margin: 2px 0 0; font-size: .82rem; color: #B9C6E8; }
+.call {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--navy-2); border: 1px solid #2B4A8F; color: var(--white);
+  padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .95rem;
+}
+.call small { color: #B9C6E8; font-weight: 500; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Layout */
+.layout { display: grid; gap: 16px; padding-block: 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 900px) { .layout { grid-template-columns: 420px minmax(0, 1fr); align-items: start; gap: 20px; padding-top: 22px; } }
+.card { background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+.card h2 { margin: 0 0 12px; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.card h2:not(:first-child) { margin-top: 22px; }
+
+/* Presets */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chip {
+  font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer;
+  min-height: 40px; padding: 0 14px; border-radius: 8px;
+  background: var(--white); color: var(--navy); border: 1.5px solid var(--line);
+}
+.chip[aria-pressed="true"] { background: var(--royal); border-color: var(--royal); color: var(--white); }
+.chip:hover { border-color: var(--royal); }
+
+/* Fields */
+.row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 380px) { .row { grid-template-columns: 1fr 1fr; } }
+.stack { display: grid; gap: 12px; }
+.field { min-width: 0; }
+.field label { display: block; font-size: .8rem; font-weight: 600; color: var(--navy); margin-bottom: 5px; }
+.control { position: relative; }
+.control input, .control select, .control textarea {
+  width: 100%; min-height: 46px; padding: 0 38px 0 12px;
+  font: inherit; font-size: 1.05rem; font-weight: 600; color: var(--text);
+  background: var(--white); border: 1.5px solid var(--line); border-radius: 8px;
+}
+.control input.plain, .control select { padding-right: 12px; font-size: .95rem; font-weight: 500; }
+.control textarea { padding: 10px 12px; font-size: .9rem; font-weight: 500; line-height: 1.4; resize: vertical; min-height: 96px; }
+.control input:focus-visible, .control select:focus-visible, .control textarea:focus-visible { outline: 3px solid var(--royal-soft); border-color: var(--royal); }
+.control .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: .75rem; color: var(--muted); font-weight: 600; pointer-events: none; }
+.control.rupee input { padding-left: 28px; }
+.control.rupee .sym { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700; }
+.field.bad input { border-color: var(--danger); background: var(--danger-bg); }
+.err { display: none; margin-top: 4px; font-size: .76rem; color: var(--danger); font-weight: 600; }
+.field.bad .err { display: block; }
+.hint { margin: 4px 0 0; font-size: .75rem; color: var(--muted); }
+.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-size: .88rem; color: var(--text); cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--royal); flex: none; }
+.check span small { display: block; color: var(--muted); font-size: .78rem; }
+details.more { margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; }
+details.more summary { cursor: pointer; padding: 12px 14px; font-weight: 700; font-size: .9rem; color: var(--navy); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.more summary::-webkit-details-marker { display: none; }
+details.more summary::after { content: "+"; font-size: 1.2rem; color: var(--royal); }
+details.more[open] summary::after { content: "–"; }
+details.more .body { padding: 2px 14px 14px; }
+
+/* Buttons */
+.btn {
+  font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer;
+  min-height: 46px; padding: 0 18px; border-radius: 8px; border: 1.5px solid transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+}
+.btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--royal-soft); outline-offset: 1px; }
+.btn.primary { background: var(--royal); color: var(--white); }
+.btn.primary:hover { background: #1941B5; }
+.btn.ghost { background: var(--white); color: var(--navy); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--navy); }
+.btn.wa { background: var(--wa); color: var(--white); }
+.btn.navy { background: var(--navy); color: var(--white); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.btns .primary { grid-column: 1 / -1; }
+
+/* Results */
+.group-title { margin: 0 0 10px; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.group + .group { margin-top: 20px; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stat { background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.stat .k { font-size: .78rem; font-weight: 600; color: var(--muted); }
+.stat .v { margin-top: 4px; font-size: clamp(1.15rem, 5vw, 1.55rem); font-weight: 800; color: var(--navy); overflow-wrap: anywhere; line-height: 1.15; }
+.stat .s { margin-top: 3px; font-size: .74rem; color: var(--muted); }
+.stat.wide { grid-column: 1 / -1; }
+.stat.feature { background: var(--royal); border-color: var(--royal); }
+.stat.feature .k, .stat.feature .s { color: #D3DEFB; }
+.stat.feature .v { color: var(--white); font-size: clamp(1.6rem, 8vw, 2.3rem); }
+.stat.grand { background: var(--navy); border-color: var(--navy); }
+.stat.grand .k, .stat.grand .s { color: #B9C6E8; }
+.stat.grand .v { color: var(--white); font-size: clamp(1.6rem, 8vw, 2.3rem); }
+.summary { margin: 16px 0 0; padding: 12px 14px; border-radius: 8px; background: var(--royal-soft); color: var(--navy); font-size: .85rem; font-weight: 500; }
+.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 16px; }
+.toast { min-height: 20px; margin-top: 10px; font-size: .84rem; color: var(--muted); }
+.foot { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: .78rem; color: var(--muted); }
+
+/* Print sheet (hidden on screen) */
+#printSheet { display: none; }
+@media print {
+  @page { size: A4; margin: 10mm; }
+  html, body { background: #fff !important; }
+  body > *:not(#printSheet) { display: none !important; }
+  #printSheet { display: block; color: #0E1A33; font-family: var(--font); font-size: 11px; line-height: 1.4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .q-head { background: #0B1F4B; color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; gap: 16px; }
+  .q-head h1 { margin: 0; font-size: 21px; letter-spacing: .04em; }
+  .q-head p { margin: 2px 0 0; font-size: 10.5px; color: #B9C6E8; }
+  .q-head .m { font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .q-title { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0 10px; }
+  .q-title h2 { margin: 0; font-size: 24px; color: #0B1F4B; letter-spacing: .03em; }
+  .q-title span { color: #58647F; }
+  .q-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .q-box { background: #EEF1F6; padding: 10px 12px; min-height: 84px; }
+  .q-box .lbl { font-size: 9px; font-weight: 700; letter-spacing: .1em; color: #58647F; margin-bottom: 4px; }
+  .q-box .big { font-weight: 700; font-size: 13px; }
+  .q-box .kv { display: flex; justify-content: space-between; gap: 8px; padding: 1.5px 0; }
+  .q-box .kv b { text-align: right; }
+  table.q-items { width: 100%; border-collapse: collapse; margin-top: 14px; }
+  .q-items th { background: #0B1F4B; color: #fff; font-size: 9.5px; text-align: left; padding: 7px 8px; letter-spacing: .04em; }
+  .q-items th.r, .q-items td.r { text-align: right; }
+  .q-items td { padding: 9px 8px; border: 1px solid #D6DCE8; vertical-align: top; }
+  .q-items td small { display: block; color: #58647F; margin-top: 2px; }
+  .q-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .q-strip div { background: #EEF1F6; padding: 8px 10px; }
+  .q-strip small { display: block; font-size: 9px; color: #58647F; font-weight: 600; }
+  .q-strip b { font-size: 13px; color: #0B1F4B; }
+  .q-sum { display: grid; grid-template-columns: 1fr 250px; gap: 18px; margin-top: 14px; align-items: start; }
+  .q-tax .kv { display: flex; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid #D6DCE8; }
+  .q-tax .kv b { font-weight: 700; }
+  .q-tax .grand { background: #1F4FD8; color: #fff; display: flex; justify-content: space-between; padding: 9px 10px; font-weight: 800; font-size: 14px; }
+  .q-words .lbl, .q-terms .lbl { font-size: 9px; font-weight: 700; letter-spacing: .1em; color: #58647F; margin-bottom: 3px; }
+  .q-words p { margin: 0 0 10px; font-weight: 700; font-size: 12px; }
+  .q-words pre { margin: 0; font: inherit; white-space: pre-wrap; }
+  .q-terms { margin-top: 16px; }
+  .q-terms h3 { margin: 0 0 6px; font-size: 11px; color: #0B1F4B; border-bottom: 1.5px solid #0B1F4B; padding-bottom: 3px; letter-spacing: .06em; }
+  .q-terms ol { margin: 0; padding-left: 16px; font-size: 10px; }
+  .q-sign { margin-top: 36px; display: flex; justify-content: flex-end; }
+  .q-sign div { width: 220px; text-align: center; }
+  .q-sign .line { border-top: 1px solid #0E1A33; margin-top: 44px; padding-top: 4px; color: #58647F; font-size: 10px; }
+  .q-foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #D6DCE8; font-size: 9.5px; color: #58647F; display: flex; justify-content: space-between; }
+  .q-head, .q-items, .q-sum, .q-terms, .q-sign { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: no-preference) { .stat .v { transition: color .15s; } }
+</style>
+</head>
+<body>
+
+<header class="band pad">
+  <div class="inner">
+    <div class="brand">
+      <h1>CHANDRA GROUP &amp; COMPANY</h1>
+      <p>AAC Blocks &amp; Construction Materials Supplier</p>
+    </div>
+    <a class="call" href="tel:7573036055"><small>Mobile</small> 7573036055</a>
+  </div>
+</header>
+
+<main class="pad">
+  <div class="inner layout">
+
+    <!-- Inputs -->
+    <section class="card" aria-labelledby="h-in">
+      <h2 id="h-in">Block size</h2>
+      <div class="chips" id="chips" role="group" aria-label="Standard thickness presets"></div>
+      <div class="row">
+        <div class="field" id="f-length">
+          <label for="length">Length</label>
+          <div class="control"><input id="length" type="number" inputmode="decimal" step="any" min="0" value="600" autocomplete="off"><span class="unit">mm</span></div>
+          <div class="err" id="e-length"></div>
+        </div>
+        <div class="field" id="f-height">
+          <label for="height">Height</label>
+          <div class="control"><input id="height" type="number" inputmode="decimal" step="any" min="0" value="200" autocomplete="off"><span class="unit">mm</span></div>
+          <div class="err" id="e-height"></div>
+        </div>
+        <div class="field" id="f-thickness">
+          <label for="thickness">Thickness</label>
+          <div class="control"><input id="thickness" type="number" inputmode="decimal" step="any" min="0" value="100" autocomplete="off"><span class="unit">mm</span></div>
+          <div class="err" id="e-thickness"></div>
+        </div>
+      </div>
+
+      <h2>Pricing</h2>
+      <div class="row two">
+        <div class="field" id="f-rate">
+          <label for="rate">Rate per cubic meter</label>
+          <div class="control rupee"><span class="sym">₹</span><input id="rate" type="number" inputmode="decimal" step="any" min="0" value="3200" autocomplete="off"></div>
+          <div class="err" id="e-rate"></div>
+        </div>
+        <div class="field" id="f-gst">
+          <label for="gst">GST</label>
+          <div class="control"><input id="gst" type="number" inputmode="decimal" step="any" min="0" max="100" value="12" autocomplete="off"><span class="unit">%</span></div>
+          <div class="err" id="e-gst"></div>
+        </div>
+      </div>
+
+      <h2>Quantity</h2>
+      <div class="field" id="f-qty">
+        <label for="qty">Required quantity</label>
+        <div class="control"><input id="qty" type="number" inputmode="decimal" step="any" min="0" value="10" autocomplete="off"><span class="unit">m³</span></div>
+        <div class="err" id="e-qty"></div>
+      </div>
+      <label class="check" for="whole">
+        <input type="checkbox" id="whole">
+        <span>Buy whole blocks only<small>Rounds the block count up and bills the blocks, not the cubic meters.</small></span>
+      </label>
+
+      <h2>Quotation details</h2>
+      <div class="stack">
+        <div class="field">
+          <label for="cName">Customer name</label>
+          <div class="control"><input id="cName" class="plain" type="text" maxlength="80" autocomplete="off" placeholder="Customer or firm name"></div>
+        </div>
+        <div class="row two">
+          <div class="field">
+            <label for="cMobile">Customer mobile</label>
+            <div class="control"><input id="cMobile" class="plain" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="10-digit number"></div>
+          </div>
+          <div class="field">
+            <label for="cGstin">Customer GSTIN</label>
+            <div class="control"><input id="cGstin" class="plain" type="text" maxlength="20" autocomplete="off" placeholder="Optional"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cSite">Site / delivery location</label>
+          <div class="control"><input id="cSite" class="plain" type="text" maxlength="120" autocomplete="off" placeholder="Village, city or site address"></div>
+        </div>
+        <div class="row two">
+          <div class="field">
+            <label for="gstType">GST type</label>
+            <div class="control">
+              <select id="gstType">
+                <option value="intra">Within Gujarat (CGST + SGST)</option>
+                <option value="inter">Other state (IGST)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="qDays">Valid for</label>
+            <div class="control"><input id="qDays" type="number" inputmode="numeric" step="1" min="1" max="365" value="7" autocomplete="off"><span class="unit">days</span></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="qNo">Quotation number</label>
+          <div class="control"><input id="qNo" class="plain" type="text" maxlength="30" autocomplete="off"></div>
+          <p class="hint">Created from today's date and time. You can edit it.</p>
+        </div>
+      </div>
+
+      <details class="more">
+        <summary>Business details and terms</summary>
+        <div class="body stack">
+          <div class="field">
+            <label for="bAddr">Company address</label>
+            <div class="control"><input id="bAddr" class="plain" type="text" maxlength="140" autocomplete="off" value="Gandhinagar, Gujarat"></div>
+          </div>
+          <div class="row two">
+            <div class="field">
+              <label for="bGstin">Company GSTIN</label>
+              <div class="control"><input id="bGstin" class="plain" type="text" maxlength="20" autocomplete="off" placeholder="Add your GSTIN"></div>
+            </div>
+            <div class="field">
+              <label for="bHsn">HSN code</label>
+              <div class="control"><input id="bHsn" class="plain" type="text" maxlength="12" autocomplete="off" value="6810"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="bBank">Bank details (optional)</label>
+            <div class="control"><textarea id="bBank" maxlength="240" placeholder="Bank name, account number, IFSC, UPI"></textarea></div>
+          </div>
+          <div class="field">
+            <label for="terms">Terms and conditions (one per line)</label>
+            <div class="control"><textarea id="terms" maxlength="900" style="min-height:150px">Prices are valid until the date shown on this quotation.
+GST is charged as shown; the rate in force at the time of billing will apply.
+Transport and unloading charges are not included unless stated in writing.
+Payment terms are as agreed when the order is confirmed.
+Delivery is subject to stock availability.</textarea></div>
+            <p class="hint">Saved on this device. Check the HSN code and GST rate with your accountant.</p>
+          </div>
+        </div>
+      </details>
+
+      <div class="btns">
+        <button class="btn primary" id="calc" type="button">Calculate</button>
+        <button class="btn ghost" id="reset" type="button">Reset</button>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section aria-labelledby="h-res" id="results">
+      <div class="group">
+        <h2 class="group-title" id="h-res">Per block</h2>
+        <div class="cards">
+          <div class="stat feature wide"><div class="k">Final Price Per Block (incl. GST)</div><div class="v" id="r-final">—</div><div class="s" id="s-final"></div></div>
+          <div class="stat"><div class="k">Blocks Per Cubic Meter</div><div class="v" id="r-bpm">—</div></div>
+          <div class="stat"><div class="k">Individual Block Volume</div><div class="v" id="r-vol">—</div></div>
+          <div class="stat"><div class="k">Basic Price Per Block</div><div class="v" id="r-price">—</div></div>
+          <div class="stat"><div class="k">GST Per Block</div><div class="v" id="r-gstper">—</div></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2 class="group-title">Your order</h2>
+        <div class="cards">
+          <div class="stat wide"><div class="k">Total Blocks Required</div><div class="v" id="r-blocks">—</div><div class="s" id="s-blocks"></div></div>
+          <div class="stat"><div class="k">Total Basic Amount</div><div class="v" id="r-basic">—</div></div>
+          <div class="stat"><div class="k">Total GST</div><div class="v" id="r-gst">—</div></div>
+          <div class="stat grand wide"><div class="k">Grand Total Including GST</div><div class="v" id="r-grand">—</div></div>
+        </div>
+      </div>
+
+      <p class="summary" id="summary">Enter the block size and rate to see the price.</p>
+
+      <div class="actions">
+        <button class="btn wa" id="wa" type="button">Share on WhatsApp</button>
+        <button class="btn navy" id="pdf" type="button">Download PDF</button>
+        <button class="btn ghost" id="print" type="button">Print Quotation</button>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot pad">CHANDRA GROUP &amp; COMPANY · 7573036055</footer>
+
+<div id="printSheet" aria-hidden="true"></div>
+
+<script>
+/*CALC_START*/
+function parseNum(v) {
+  if (v === null || v === undefined) return NaN;
+  var s = String(v).trim().replace(/,/g, '');
+  if (s === '') return NaN;
+  return Number(s);
+}
+function isPos(x) { return Number.isFinite(x) && x > 0; }
+function compute(i) {
+  var e = {};
+  if (!isPos(i.length)) e.length = 'Enter a length above 0';
+  if (!isPos(i.height)) e.height = 'Enter a height above 0';
+  if (!isPos(i.thickness)) e.thickness = 'Enter a thickness above 0';
+  if (!isPos(i.rate)) e.rate = 'Enter a rate above 0';
+  if (!(Number.isFinite(i.gst) && i.gst >= 0 && i.gst <= 100)) e.gst = 'Enter 0 to 100';
+  if (!isPos(i.qty)) e.qty = 'Enter a quantity above 0';
+  if (Object.keys(e).length) return { ok: false, errors: e };
+
+  var volume = (i.length * i.height * i.thickness) / 1000000000;
+  var bpm = 1 / volume;
+  var price = i.rate / bpm;
+  var gstPer = price * i.gst / 100;
+  var finalPer = price + gstPer;
+  var totalBlocks = i.qty * bpm;
+  var basic = i.qty * i.rate;
+  if (i.whole) {
+    totalBlocks = Math.ceil(totalBlocks - 1e-9);
+    basic = totalBlocks * price;
+  }
+  var totalGst = basic * i.gst / 100;
+  var grand = basic + totalGst;
+  var out = { ok: true, volume: volume, bpm: bpm, price: price, gstPer: gstPer, finalPer: finalPer,
+              totalBlocks: totalBlocks, basic: basic, totalGst: totalGst, grand: grand };
+  for (var k in out) { if (typeof out[k] === 'number' && !Number.isFinite(out[k])) return { ok: false, errors: { length: 'These values are too large to calculate' } }; }
+  return out;
+}
+/*CALC_END*/
+
+/*FMT_START*/
+var IN = 'en-IN';
+function money(n) { return '₹' + n.toLocaleString(IN, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function rateFmt(n) { return '₹' + n.toLocaleString(IN, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }); }
+function num2(n) { return n.toLocaleString(IN, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function trim(n, d) { return n.toLocaleString(IN, { minimumFractionDigits: 0, maximumFractionDigits: d }); }
+function volFmt(n) { return n.toLocaleString(IN, { minimumFractionDigits: 3, maximumFractionDigits: 6 }) + ' m³'; }
+function blocksFmt(n, whole) { return whole ? n.toLocaleString(IN, { maximumFractionDigits: 0 }) : num2(n); }
+function sizeText(i) { return trim(i.length, 3) + ' × ' + trim(i.height, 3) + ' × ' + trim(i.thickness, 3) + ' mm'; }
+
+/* Indian-style amount in words */
+var ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+var TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+function two(n) { return n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + ONES[n % 10] : ''); }
+function three(n) { return n > 99 ? ONES[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' + two(n % 100) : '') : two(n); }
+function words(n) {
+  if (n === 0) return 'Zero';
+  var parts = [];
+  var cr = Math.floor(n / 10000000); n %= 10000000;
+  var lk = Math.floor(n / 100000); n %= 100000;
+  var th = Math.floor(n / 1000); n %= 1000;
+  if (cr) parts.push(words(cr) + ' Crore');
+  if (lk) parts.push(two(lk) + ' Lakh');
+  if (th) parts.push(two(th) + ' Thousand');
+  if (n) parts.push(three(n));
+  return parts.join(' ');
+}
+function amountWords(x) {
+  var t = Math.round(x * 100), rs = Math.floor(t / 100), ps = t % 100;
+  return 'Rupees ' + words(rs) + (ps ? ' and ' + two(ps) + ' Paise' : '') + ' Only';
+}
+/*FMT_END*/
+
+/* ---------- state ---------- */
+var $ = function (id) { return document.getElementById(id); };
+var DEFAULTS = { length: '600', height: '200', thickness: '100', rate: '3200', gst: '12', qty: '10' };
+var PRESETS = [100, 125, 150, 200, 230];
+var last = null, lastIn = null;
+
+function readInputs() {
+  return {
+    length: parseNum($('length').value), height: parseNum($('height').value), thickness: parseNum($('thickness').value),
+    rate: parseNum($('rate').value), gst: parseNum($('gst').value), qty: parseNum($('qty').value),
+    whole: $('whole').checked
+  };
+}
+
+function buildChips() {
+  var box = $('chips');
+  PRESETS.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = t + ' mm'; b.dataset.t = t; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () { $('thickness').value = t; update(); });
+    box.appendChild(b);
+  });
+}
+function syncChips(t) {
+  document.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(Number(c.dataset.t) === t)); });
+}
+
+function setText(id, v) { $(id).textContent = v; }
+var RESULT_IDS = ['r-final', 'r-bpm', 'r-vol', 'r-price', 'r-gstper', 'r-blocks', 'r-basic', 'r-gst', 'r-grand'];
+
+function update() {
+  var i = readInputs();
+  syncChips(i.thickness);
+  var r = compute(i);
+  ['length', 'height', 'thickness', 'rate', 'gst', 'qty'].forEach(function (k) {
+    var bad = !r.ok && r.errors[k];
+    $('f-' + k).classList.toggle('bad', !!bad);
+    $('e-' + k).textContent = bad ? r.errors[k] : '';
+    $(k).setAttribute('aria-invalid', bad ? 'true' : 'false');
+  });
+  ['wa', 'pdf', 'print'].forEach(function (b) { $(b).disabled = !r.ok; });
+
+  if (!r.ok) {
+    last = null; lastIn = null;
+    RESULT_IDS.forEach(function (id) { setText(id, '—'); });
+    setText('s-final', ''); setText('s-blocks', '');
+    setText('summary', 'Fix the highlighted fields to see the price.');
+    return;
+  }
+  last = r; lastIn = i;
+  setText('r-final', money(r.finalPer));
+  setText('s-final', 'Basic ' + money(r.price) + ' + GST ' + money(r.gstPer));
+  setText('r-bpm', num2(r.bpm));
+  setText('r-vol', volFmt(r.volume));
+  setText('r-price', money(r.price));
+  setText('r-gstper', money(r.gstPer));
+  setText('r-blocks', blocksFmt(r.totalBlocks, i.whole));
+  setText('s-blocks', i.whole ? 'Rounded up to whole blocks' : trim(i.qty, 4) + ' m³ × ' + num2(r.bpm) + ' blocks');
+  setText('r-basic', money(r.basic));
+  setText('r-gst', money(r.totalGst));
+  setText('r-grand', money(r.grand));
+  setText('summary', 'Block ' + sizeText(i) + ' · ' + rateFmt(i.rate) + ' per m³ · GST ' + trim(i.gst, 2) + '% · ' + trim(i.qty, 4) + ' m³');
+}
+
+var toastTimer;
+function toast(msg) {
+  setText('toast', msg);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { setText('toast', ''); }, 6000);
+}
+
+/* ---------- quotation data (shared by PDF and print) ---------- */
+function fmtDate(d) { return d.toLocaleDateString(IN, { day: '2-digit', month: 'short', year: 'numeric' }); }
+function genQuoteNo() {
+  var d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
+  return 'CGC-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+}
+function termsList(text) {
+  return String(text || '').split('\n').map(function (l) { return l.replace(/^\s*\d+[.)]\s*/, '').trim(); }).filter(Boolean);
+}
+function quoteData(r, i) {
+  var now = new Date();
+  var days = parseNum($('qDays').value);
+  if (!(Number.isFinite(days) && days >= 1)) days = 7;
+  days = Math.min(Math.floor(days), 365);
+  var until = new Date(now.getTime() + days * 86400000);
+  var intra = $('gstType').value === 'intra';
+  var billedVol = i.whole ? r.totalBlocks * r.volume : i.qty;
+  var half = r.totalGst / 2, gp = trim(i.gst / 2, 2), gf = trim(i.gst, 2);
+  var tax = [['Taxable Value', money(r.basic)]];
+  if (intra) { tax.push(['CGST @ ' + gp + '%', money(half)], ['SGST @ ' + gp + '%', money(half)]); }
+  else { tax.push(['IGST @ ' + gf + '%', money(r.totalGst)]); }
+  return {
+    no: $('qNo').value.trim() || genQuoteNo(),
+    date: fmtDate(now), valid: fmtDate(until),
+    gstLabel: intra ? 'CGST + SGST' : 'IGST',
+    cust: { name: $('cName').value.trim(), mobile: $('cMobile').value.trim(), site: $('cSite').value.trim(), gstin: $('cGstin').value.trim().toUpperCase() },
+    biz: { addr: $('bAddr').value.trim(), gstin: $('bGstin').value.trim().toUpperCase(), hsn: $('bHsn').value.trim(), bank: $('bBank').value.trim(), terms: termsList($('terms').value) },
+    item: {
+      desc: 'AAC Block ' + sizeText(i),
+      sub: 'Per block: ' + money(r.price) + ' + GST ' + money(r.gstPer) + ' = ' + money(r.finalPer),
+      qty: trim(billedVol, 4), blocks: blocksFmt(r.totalBlocks, i.whole), rate: rateFmt(i.rate), amount: money(r.basic)
+    },
+    strip: [['Blocks per m³', num2(r.bpm)], ['Basic price / block', money(r.price)], ['GST / block', money(r.gstPer)], ['Final price / block', money(r.finalPer)]],
+    tax: tax, grand: money(r.grand), words: amountWords(r.grand),
+    qtyNote: i.whole ? 'Billed on whole blocks' : ''
+  };
+}
+
+/* ---------- WhatsApp ---------- */
+function whatsappText(r, i, d) {
+  var L = ['CHANDRA GROUP & COMPANY', 'AAC BLOCK PRICE CALCULATION', '', 'Quotation No: ' + d.no, 'Valid Until: ' + d.valid, ''];
+  if (d.cust.name) L.push('Customer: ' + d.cust.name, '');
+  L.push(
+    'Block Size: ' + sizeText(i), '',
+    'Blocks Per Cubic Meter: ' + num2(r.bpm), '',
+    'Rate Per Cubic Meter: ' + rateFmt(i.rate), '',
+    'Basic Price Per Block: ' + money(r.price), '',
+    'GST Per Block: ' + money(r.gstPer), '',
+    'Final Price Per Block: ' + money(r.finalPer), '',
+    'Required Quantity: ' + trim(i.qty, 4) + ' m³' + (i.whole ? ' (whole blocks: ' + blocksFmt(r.totalBlocks, true) + ')' : ''), '',
+    'Total Amount: ' + money(r.basic), '',
+    'GST: ' + money(r.totalGst), '',
+    'Grand Total: ' + money(r.grand), '',
+    'Contact: 7573036055'
+  );
+  return L.join('\n');
+}
+function shareWhatsApp() {
+  if (!last) return;
+  var url = 'https://wa.me/?text=' + encodeURIComponent(whatsappText(last, lastIn, quoteData(last, lastIn)));
+  var w = window.open(url, '_blank', 'noopener');
+  if (!w) { location.href = url; }
+}
+
+/* ---------- PDF (hand-built, no libraries, works offline) ---------- */
+/*PDF_START*/
+var HR = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+var HB = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+function pdfClean(s) {
+  s = String(s).replace(/₹/g, 'Rs. ').replace(/m³/g, 'cu.m').replace(/ /g, ' ').replace(/[\r\n\t]+/g, ' ');
+  var o = '';
+  for (var k = 0; k < s.length; k++) { var c = s.charCodeAt(k); o += c < 256 && c >= 32 ? s.charAt(k) : '?'; }
+  return o;
+}
+function pdfEsc(s) { return s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
+function tw(str, size, bold) {
+  var t = bold ? HB : HR, w = 0;
+  for (var k = 0; k < str.length; k++) {
+    var c = str.charCodeAt(k);
+    w += (c >= 32 && c <= 126) ? t[c - 32] : (c === 215 ? 584 : c === 179 ? 333 : 556);
+  }
+  return w * size / 1000;
+}
+function wrapText(str, size, bold, maxW) {
+  var out = [];
+  var words2 = pdfClean(str).split(/\s+/).filter(Boolean), line = '';
+  words2.forEach(function (w) {
+    var t = line ? line + ' ' + w : w;
+    if (tw(t, size, bold) <= maxW) { line = t; return; }
+    if (line) out.push(line);
+    while (tw(w, size, bold) > maxW && w.length > 1) {
+      var k = w.length;
+      while (k > 1 && tw(w.slice(0, k), size, bold) > maxW) k--;
+      out.push(w.slice(0, k)); w = w.slice(k);
+    }
+    line = w;
+  });
+  if (line) out.push(line);
+  return out;
+}
+function rgb(hex) { return [1, 3, 5].map(function (p) { return (parseInt(hex.substr(p, 2), 16) / 255).toFixed(3); }).join(' '); }
+
+function buildPdf(d) {
+  var NAVY = '#0B1F4B', ROYAL = '#1F4FD8', GREY = '#EEF1F6', LINE = '#D6DCE8', MUTED = '#58647F', INK = '#0E1A33', SOFT = '#B9C6E8', WHITE = '#FFFFFF';
+  var M = 40, R = 555, W = 515, s = [];
+  function f(n) { return Number(n).toFixed(2); }
+  function rect(x, y, w, h, hex) { s.push(rgb(hex) + ' rg ' + f(x) + ' ' + f(y) + ' ' + f(w) + ' ' + f(h) + ' re f'); }
+  function text(str, x, y, size, bold, hex) { s.push('BT ' + rgb(hex) + ' rg /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + f(x) + ' ' + f(y) + ' Td (' + pdfEsc(pdfClean(str)) + ') Tj ET'); }
+  function textR(str, xr, y, size, bold, hex) { var c = pdfClean(str); text(c, xr - tw(c, size, bold), y, size, bold, hex); }
+
+  /* header band */
+  rect(0, 752, 595, 90, NAVY);
+  text('CHANDRA GROUP & COMPANY', M, 812, 20, true, WHITE);
+  text('AAC Blocks & Construction Materials Supplier', M, 796, 9.5, false, SOFT);
+  var hl = wrapText(d.biz.addr, 9, false, 340).slice(0, 2);
+  if (d.biz.gstin) hl.push('GSTIN: ' + d.biz.gstin);
+  hl.slice(0, 3).forEach(function (l, n) { text(l, M, 781 - n * 11, 9, false, SOFT); });
+  textR('Mobile: 7573036055', R, 812, 11, true, WHITE);
+
+  /* title */
+  text('QUOTATION', M, 722, 22, true, NAVY);
+  textR('Date: ' + d.date, R, 722, 10, false, MUTED);
+
+  /* two boxes */
+  rect(M, 612, 252, 94, GREY); rect(303, 612, 252, 94, GREY);
+  text('QUOTATION FOR', M + 10, 694, 7.5, true, MUTED);
+  var cl = [];
+  cl.push({ t: d.cust.name || 'Customer details not entered', b: true, c: d.cust.name ? INK : MUTED });
+  if (d.cust.mobile) cl.push({ t: 'Mobile: ' + d.cust.mobile });
+  if (d.cust.site) wrapText('Site: ' + d.cust.site, 9.5, false, 232).slice(0, 2).forEach(function (l) { cl.push({ t: l }); });
+  if (d.cust.gstin) cl.push({ t: 'GSTIN: ' + d.cust.gstin });
+  cl.slice(0, 5).forEach(function (l, n) {
+    text(n === 0 ? wrapText(l.t, 11.5, true, 232)[0] : l.t, M + 10, 678 - n * 13.5, n === 0 ? 11.5 : 9.5, !!l.b, l.c || INK);
+  });
+  text('QUOTATION DETAILS', 313, 694, 7.5, true, MUTED);
+  [['Quotation No.', d.no], ['Date', d.date], ['Valid Until', d.valid], ['GST Type', d.gstLabel]].forEach(function (row, n) {
+    var yy = 678 - n * 15;
+    text(row[0], 313, yy, 9, false, MUTED);
+    textR(row[1], 545, yy, 9.5, true, INK);
+  });
+
+  /* items table */
+  var top = 596;
+  rect(M, top - 22, W, 22, NAVY);
+  var hy = top - 15;
+  text('#', 48, hy, 8, true, WHITE);
+  text('DESCRIPTION', 66, hy, 8, true, WHITE);
+  text('HSN', 262, hy, 8, true, WHITE);
+  textR('QTY (m³)', 334, hy, 8, true, WHITE);
+  textR('BLOCKS', 394, hy, 8, true, WHITE);
+  textR('RATE / m³', 462, hy, 8, true, WHITE);
+  textR('AMOUNT', 549, hy, 8, true, WHITE);
+  var dl = wrapText(d.item.desc, 10, true, 188).map(function (t) { return { t: t, b: true }; })
+    .concat(wrapText(d.item.sub, 8, false, 188).map(function (t) { return { t: t, b: false }; }));
+  if (d.qtyNote) dl.push({ t: d.qtyNote, b: false });
+  var rowTop = top - 22, rowH = dl.length * 11.5 + 16, ry = rowTop - 16;
+  dl.forEach(function (l, n) { text(l.t, 66, ry - n * 11.5, l.b ? 10 : 8, l.b, l.b ? INK : MUTED); });
+  text('1', 48, ry, 10, false, INK);
+  text(d.biz.hsn, 262, ry, 10, false, INK);
+  textR(d.item.qty, 334, ry, 10, false, INK);
+  textR(d.item.blocks, 394, ry, 10, false, INK);
+  textR(d.item.rate, 462, ry, 10, false, INK);
+  textR(d.item.amount, 549, ry, 9.5, true, INK);
+  rect(M, rowTop - rowH, W, 0.8, LINE); rect(M, rowTop - rowH, 0.8, rowH, LINE); rect(M + W - 0.8, rowTop - rowH, 0.8, rowH, LINE);
+  var y = rowTop - rowH;
+
+  /* per-block strip */
+  var sy = y - 12, cw = (W - 24) / 4;
+  d.strip.forEach(function (c, n) {
+    var x = M + n * (cw + 8);
+    rect(x, sy - 38, cw, 38, GREY);
+    text(c[0], x + 8, sy - 14, 7.5, false, MUTED);
+    text(c[1], x + 8, sy - 30, 11, true, NAVY);
+  });
+  y = sy - 38;
+
+  /* totals (right) and words/bank (left) */
+  var ty = y - 20, rh = 21;
+  d.tax.forEach(function (row, n) {
+    var yy = ty - n * rh;
+    text(row[0], 340, yy - 14, 9.5, false, INK);
+    textR(row[1], 545, yy - 14, 9.5, true, INK);
+    rect(330, yy - rh, 225, 0.8, LINE);
+  });
+  var gy = ty - d.tax.length * rh;
+  rect(330, gy - 32, 225, 32, ROYAL);
+  text('GRAND TOTAL', 340, gy - 20, 10.5, true, WHITE);
+  textR(d.grand, 545, gy - 21, 13, true, WHITE);
+  var rightBottom = gy - 32;
+
+  var ly = ty;
+  text('AMOUNT IN WORDS', M, ly - 8, 7.5, true, MUTED);
+  var wl = wrapText(d.words, 9.5, true, 272).slice(0, 3);
+  wl.forEach(function (l, n) { text(l, M, ly - 22 - n * 12, 9.5, true, INK); });
+  ly = ly - 22 - wl.length * 12 - 6;
+  if (d.biz.bank) {
+    text('BANK DETAILS', M, ly - 8, 7.5, true, MUTED);
+    var bl = [];
+    d.biz.bank.split('\n').forEach(function (p) { wrapText(p, 9, false, 272).forEach(function (l) { bl.push(l); }); });
+    bl.slice(0, 4).forEach(function (l, n) { text(l, M, ly - 21 - n * 11.5, 9, false, INK); });
+    ly = ly - 21 - Math.min(bl.length, 4) * 11.5;
+  }
+  y = Math.min(rightBottom, ly) - 22;
+
+  /* terms */
+  if (d.biz.terms.length) {
+    text('TERMS & CONDITIONS', M, y, 9.5, true, NAVY);
+    rect(M, y - 5, W, 0.9, NAVY);
+    y -= 20;
+    for (var t = 0; t < d.biz.terms.length; t++) {
+      var tl = wrapText(d.biz.terms[t], 8.5, false, W - 18);
+      if (y - tl.length * 11.5 < 118) { text('...', M, y, 8.5, false, MUTED); break; }
+      text((t + 1) + '.', M, y, 8.5, false, INK);
+      tl.forEach(function (l, n) { text(l, M + 16, y - n * 11.5, 8.5, false, INK); });
+      y -= tl.length * 11.5 + 3;
+    }
+  }
+
+  /* signature + footer */
+  textR('For CHANDRA GROUP & COMPANY', R, 100, 10, true, NAVY);
+  rect(R - 170, 62, 170, 0.9, INK);
+  textR('Authorised Signatory', R, 51, 9, false, MUTED);
+  rect(M, 36, W, 0.8, LINE);
+  text('Computer-generated quotation. Prices are subject to the terms above.', M, 24, 8, false, MUTED);
+  textR('Mobile: 7573036055', R, 24, 8, true, MUTED);
+
+  var content = s.join('\n');
+  var objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'
+  ];
+  var out = '%PDF-1.4\n', offs = [];
+  objs.forEach(function (o, n) { offs.push(out.length); out += (n + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+  var xref = out.length;
+  out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+  offs.forEach(function (o) { out += ('0000000000' + o).slice(-10) + ' 00000 n \n'; });
+  out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+  var bytes = new Uint8Array(out.length);
+  for (var k = 0; k < out.length; k++) bytes[k] = out.charCodeAt(k) & 255;
+  return new Blob([bytes], { type: 'application/pdf' });
+}
+/*PDF_END*/
+function safeName(s) { return String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, ''); }
+function downloadPdf() {
+  if (!last) return;
+  var d = quoteData(last, lastIn);
+  var blob = buildPdf(d);
+  var name = 'Quotation-' + (safeName(d.no) || 'CGC') + '.pdf';
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  toast('PDF saved as ' + name);
+}
+
+/* ---------- Print ---------- */
+function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function printQuote() {
+  if (!last) return;
+  var d = quoteData(last, lastIn), c = d.cust, b = d.biz;
+  var head = [];
+  if (b.addr) head.push(esc(b.addr));
+  if (b.gstin) head.push('GSTIN: ' + esc(b.gstin));
+  var custLines = '<div class="big">' + (c.name ? esc(c.name) : '<span style="color:#58647F;font-weight:500">Customer details not entered</span>') + '</div>' +
+    (c.mobile ? '<div>Mobile: ' + esc(c.mobile) + '</div>' : '') + (c.site ? '<div>Site: ' + esc(c.site) + '</div>' : '') + (c.gstin ? '<div>GSTIN: ' + esc(c.gstin) + '</div>' : '');
+  var kv = function (k, v) { return '<div class="kv"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>'; };
+  var tax = d.tax.map(function (r) { return '<div class="kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
+  var strip = d.strip.map(function (s) { return '<div><small>' + esc(s[0]) + '</small><b>' + esc(s[1]) + '</b></div>'; }).join('');
+  var terms = b.terms.length ? '<div class="q-terms"><h3>TERMS &amp; CONDITIONS</h3><ol>' + b.terms.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>' : '';
+  var bank = b.bank ? '<div class="lbl">BANK DETAILS</div><pre>' + esc(b.bank) + '</pre>' : '';
+  $('printSheet').innerHTML =
+    '<div class="q-head"><div><h1>CHANDRA GROUP &amp; COMPANY</h1><p>AAC Blocks &amp; Construction Materials Supplier</p>' + (head.length ? '<p>' + head.join(' &nbsp;|&nbsp; ') + '</p>' : '') + '</div><div class="m">Mobile: 7573036055</div></div>' +
+    '<div class="q-title"><h2>QUOTATION</h2><span>Date: ' + esc(d.date) + '</span></div>' +
+    '<div class="q-two"><div class="q-box"><div class="lbl">QUOTATION FOR</div>' + custLines + '</div>' +
+    '<div class="q-box"><div class="lbl">QUOTATION DETAILS</div>' + kv('Quotation No.', d.no) + kv('Date', d.date) + kv('Valid Until', d.valid) + kv('GST Type', d.gstLabel) + '</div></div>' +
+    '<table class="q-items"><thead><tr><th>#</th><th>DESCRIPTION</th><th>HSN</th><th class="r">QTY (m³)</th><th class="r">BLOCKS</th><th class="r">RATE / m³</th><th class="r">AMOUNT</th></tr></thead><tbody><tr>' +
+    '<td>1</td><td><b>' + esc(d.item.desc) + '</b><small>' + esc(d.item.sub) + '</small>' + (d.qtyNote ? '<small>' + esc(d.qtyNote) + '</small>' : '') + '</td><td>' + esc(b.hsn) + '</td>' +
+    '<td class="r">' + esc(d.item.qty) + '</td><td class="r">' + esc(d.item.blocks) + '</td><td class="r">' + esc(d.item.rate) + '</td><td class="r"><b>' + esc(d.item.amount) + '</b></td></tr></tbody></table>' +
+    '<div class="q-strip">' + strip + '</div>' +
+    '<div class="q-sum"><div class="q-words"><div class="lbl">AMOUNT IN WORDS</div><p>' + esc(d.words) + '</p>' + bank + '</div>' +
+    '<div class="q-tax">' + tax + '<div class="grand"><span>GRAND TOTAL</span><span>' + esc(d.grand) + '</span></div></div></div>' +
+    terms +
+    '<div class="q-sign"><div><b>For CHANDRA GROUP &amp; COMPANY</b><div class="line">Authorised Signatory</div></div></div>' +
+    '<div class="q-foot"><span>Computer-generated quotation. Prices are subject to the terms above.</span><b>Mobile: 7573036055</b></div>';
+  window.print();
+}
+
+/* ---------- saved business details ---------- */
+var BIZ = ['bAddr', 'bGstin', 'bHsn', 'bBank', 'terms'];
+function saveBiz() { try { var o = {}; BIZ.forEach(function (k) { o[k] = $(k).value; }); localStorage.setItem('cgc-biz-v1', JSON.stringify(o)); } catch (e) {} }
+function loadBiz() { try { var o = JSON.parse(localStorage.getItem('cgc-biz-v1') || 'null'); if (o) BIZ.forEach(function (k) { if (typeof o[k] === 'string') $(k).value = o[k]; }); } catch (e) {} }
+
+/* ---------- reset + wiring ---------- */
+function resetAll() {
+  Object.keys(DEFAULTS).forEach(function (k) { $(k).value = DEFAULTS[k]; });
+  $('whole').checked = false;
+  ['cName', 'cMobile', 'cGstin', 'cSite'].forEach(function (k) { $(k).value = ''; });
+  $('gstType').value = 'intra'; $('qDays').value = '7'; $('qNo').value = genQuoteNo();
+  update(); toast('Calculator and customer details are cleared. Business details and terms are kept.');
+}
+buildChips();
+loadBiz();
+$('qNo').value = genQuoteNo();
+['length', 'height', 'thickness', 'rate', 'gst', 'qty'].forEach(function (k) { $(k).addEventListener('input', update); });
+$('whole').addEventListener('change', update);
+BIZ.forEach(function (k) { $(k).addEventListener('input', saveBiz); });
+$('calc').addEventListener('click', function () {
+  update();
+  if (last) { $('results').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); toast('Calculated at ' + new Date().toLocaleTimeString(IN, { hour: '2-digit', minute: '2-digit' }) + '.'); }
+  else toast('Some fields need attention.');
+});
+$('reset').addEventListener('click', resetAll);
+$('wa').addEventListener('click', shareWhatsApp);
+$('pdf').addEventListener('click', downloadPdf);
+$('print').addEventListener('click', printQuote);
+update();
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>
